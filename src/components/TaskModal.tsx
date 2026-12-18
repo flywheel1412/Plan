@@ -3,8 +3,6 @@ import { ListFilter, Trash2, X } from "lucide-react";
 import type { Priority, Status, Task } from "../types";
 import { COLUMNS, PRIORITY_META, PRIORITY_ORDER } from "../types";
 import { cx } from "../utils/ui";
-import { extractFeishuDocs } from "../utils/feishu";
-import { FeishuDocLabel } from "./FeishuText";
 import { MarkdownEditor } from "./MarkdownEditor";
 
 interface TaskModalProps {
@@ -85,14 +83,6 @@ export function TaskModal({
     () => allTags.filter((tag) => !tags.includes(tag)).slice(0, 8),
     [allTags, tags],
   );
-  const feishuDocs = useMemo(() => {
-    const seen = new Set<string>();
-    return [title, description].flatMap(extractFeishuDocs).filter((doc) => {
-      if (seen.has(doc.canonicalUrl)) return false;
-      seen.add(doc.canonicalUrl);
-      return true;
-    });
-  }, [title, description]);
 
   const addTag = (raw: string) => {
     const parts = raw
@@ -176,21 +166,6 @@ export function TaskModal({
                 支持 Markdown 快捷输入与工具栏；内容会以 Markdown 写入 GitLab Issue。
               </span>
             </div>
-
-            {feishuDocs.length > 0 && (
-              <div className="feishu-preview" aria-label="关联飞书文档">
-                <span className="feishu-preview-label">关联文档</span>
-                {feishuDocs.map((doc) => (
-                  <FeishuDocLabel
-                    key={doc.canonicalUrl}
-                    doc={doc}
-                    fallback={doc.canonicalUrl}
-                    interactive
-                    className="feishu-preview-link"
-                  />
-                ))}
-              </div>
-            )}
 
             <div className="form-grid">
               <label className="field">

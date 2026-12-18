@@ -5,7 +5,6 @@ import type { Task } from "../types";
 import { fmt, isOverdue, relativeDue } from "../utils/date";
 import { avatarColor, cx, initialOf } from "../utils/ui";
 import { MarkdownView } from "./Markdown";
-import { FeishuText } from "./FeishuText";
 
 interface TaskCardProps {
   task: Task;
@@ -41,9 +40,7 @@ export function TaskCardView({ task, onEdit, overlay = false }: TaskCardProps) {
         </span>
       </div>
 
-      <h4 className="task-title">
-        <FeishuText text={task.title} />
-      </h4>
+      <h4 className="task-title">{task.title}</h4>
 
       {task.description && (
         <MarkdownView

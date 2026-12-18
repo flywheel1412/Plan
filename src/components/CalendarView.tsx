@@ -14,7 +14,6 @@ import type { Task } from "../types";
 import { PRIORITY_META, PRIORITY_ORDER } from "../types";
 import { isOverdue, isToday, toISO, WEEKDAYS } from "../utils/date";
 import { cx } from "../utils/ui";
-import { FeishuText } from "./FeishuText";
 
 interface CalendarViewProps {
   tasks: Task[];
@@ -161,7 +160,7 @@ export function CalendarView({ tasks, onEdit, onCreate }: CalendarViewProps) {
                           done ? "done" : `priority-${task.priority}`,
                         )}
                       />
-                      <span className="cal-item-title"><FeishuText text={task.title} link={false} /></span>
+                      <span className="cal-item-title">{task.title}</span>
                     </button>
                   );
                 })}
