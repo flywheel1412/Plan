@@ -1,8 +1,15 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ListFilter, Trash2, X } from "lucide-react";
 import type { Priority, Status, Task } from "../types";
 import { COLUMNS, PRIORITY_META, PRIORITY_ORDER } from "../types";
 import { cx } from "../utils/ui";
+import {
+  findBareFeishuLinks,
+  linkifyFeishuMarkdown,
+  type FeishuBareLink,
+} from "../utils/feishu";
+import { rememberFeishuTitle, resolveFeishuTitle } from "../utils/feishuResolver";
+import { FeishuLinkPrompt } from "./FeishuLinkPrompt";
 import { MarkdownEditor } from "./MarkdownEditor";
 
 interface TaskModalProps {
@@ -37,11 +44,17 @@ export function TaskModal({
   const [dueDate, setDueDate] = useState("");
   const [estimate, setEstimate] = useState("");
   const [error, setError] = useState("");
+  const [linkifying, setLinkifying] = useState(false);
+  const [unresolvedLinks, setUnresolvedLinks] = useState<FeishuBareLink[]>([]);
+  const skipAutoLinkify = useRef<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError("");
     setTagDraft("");
+    setLinkifying(false);
+    setUnresolvedLinks([]);
+    skipAutoLinkify.current = null;
     if (task) {
       setTitle(task.title);
       setDescription(task.description);
@@ -64,6 +77,50 @@ export function TaskModal({
       setEstimate("");
     }
   }, [open, task, defaults]);
+
+  // Rewrite bare Feishu URLs in the Markdown description itself.
+  useEffect(() => {
+    if (!open) return;
+    if (skipAutoLinkify.current === description) {
+      skipAutoLinkify.current = null;
+      return;
+    }
+    const markdown = description;
+    if (findBareFeishuLinks(markdown).length === 0) {
+      setLinkifying(false);
+      setUnresolvedLinks([]);
+      return;
+    }
+    let cancelled = false;
+    setLinkifying(true);
+    setUnresolvedLinks([]);
+    const timer = window.setTimeout(() => {
+      void linkifyFeishuMarkdown(markdown, resolveFeishuTitle).then((result) => {
+        if (cancelled) return;
+        setLinkifying(false);
+        setUnresolvedLinks(result.unresolved);
+        if (result.markdown !== markdown) {
+          skipAutoLinkify.current = result.markdown;
+          setDescription(result.markdown);
+        }
+      });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, description]);
+
+  const applyManualTitle = async (link: FeishuBareLink, rawTitle: string) => {
+    if (!rememberFeishuTitle(link.doc, rawTitle)) return;
+    const result = await linkifyFeishuMarkdown(description, resolveFeishuTitle);
+    setLinkifying(false);
+    setUnresolvedLinks(result.unresolved);
+    if (result.markdown !== description) {
+      skipAutoLinkify.current = result.markdown;
+      setDescription(result.markdown);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -166,6 +223,13 @@ export function TaskModal({
                 支持 Markdown 快捷输入与工具栏；内容会以 Markdown 写入 GitLab Issue。
               </span>
             </div>
+
+            {linkifying && (
+              <p className="feishu-link-status" role="status">
+                正在解析飞书文档标题，并将链接改写为 Markdown 格式…
+              </p>
+            )}
+            <FeishuLinkPrompt links={unresolvedLinks} onApply={applyManualTitle} />
 
             <div className="form-grid">
               <label className="field">

@@ -19,6 +19,7 @@ import { StatsBar } from "./StatsBar";
 import { TaskModal } from "./TaskModal";
 import { TimelineView } from "./TimelineView";
 import type { TaskStore } from "../hooks/useTasks";
+import { useLinkifyFeishuTasks } from "../hooks/useLinkifyFeishuTasks";
 import type { Filters, Status, Task, ViewKey } from "../types";
 import { isDueThisWeek, isOverdue, todayISO } from "../utils/date";
 
@@ -77,6 +78,7 @@ export function KanbanScreen({ store, remote }: KanbanScreenProps) {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [theme, setTheme] = useState<"light" | "dark">(readTheme);
   const [modalOpen, setModalOpen] = useState(false);
+  useLinkifyFeishuTasks(store.tasks, store.updateTask);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [modalDefaults, setModalDefaults] = useState<{
     status?: Status;
