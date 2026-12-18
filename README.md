@@ -24,6 +24,7 @@
 ## 功能特性
 
 - **四栏看板 + 拖拽**：待办 / 进行中 / 推迟 / 已完成，支持跨列移动与列内排序，拖拽后自动持久化。拖动栏目标题右侧的把手可调整栏目顺序，浏览器会记住你的排法。推迟是未完成状态，不会自动修改原有排期；过期后仍会提醒。
+- **今日议程与推迟**：推迟的任务不会混入今日安排或逾期提醒，而是收进页面底部默认折叠的「已推迟」分组；展开后可一键恢复为待办，误操作可撤销。推迟任务在统计中仍计入逾期提醒，找回来时不会漏掉。
 - **完整排期字段**：标题、描述、优先级（P0–P3）、负责人、标签、开始/截止日期、预估工时。
 - **日历视图**：按月查看截止任务，逾期任务高亮，点击任意日期即可快速新建任务。
 - **时间线视图**：甘特式任务条展示起止区间，自动定位「今天」，按负责人与排期排序。
@@ -88,7 +89,7 @@ npm run preview    # 预览生产构建
 - 适用于内网 GitLab Pages（部署时生成 `config.json`）。
 - 通过 GitLab OAuth 2.0（PKCE 公共客户端）登录，任务保存为项目中的 **GitLab Issues**。
 - 字段映射：
-  - 状态：`status::todo` / `status::doing` / `status::done`；标记为完成时会关闭 Issue。
+  - 状态：`status::todo` / `status::doing` / `status::postponed` / `status::done`；标记为完成时会关闭 Issue，移出已完成会重新打开。
   - 优先级：`priority::P0` … `priority::P3`。
   - 标签：`tag::<名称>`。
   - 截止日期：Issue 的 `due_date`。
@@ -115,7 +116,7 @@ interface Task {
   id: string;
   title: string;
   description: string;
-  status: "todo" | "doing" | "done";
+  status: "todo" | "doing" | "postponed" | "done";
   priority: "P0" | "P1" | "P2" | "P3";
   assignee: string;
   tags: string[];

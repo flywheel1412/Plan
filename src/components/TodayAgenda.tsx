@@ -10,6 +10,7 @@ interface TodayAgendaProps {
   tasks: Task[];
   onEdit: (task: Task) => void;
   onComplete: (task: Task) => void;
+  onRestore?: (task: Task) => void;
   /** Set only dueDate; startDate is unchanged. */
   onSchedule?: (task: Task, date: string) => void;
 }
@@ -19,10 +20,12 @@ const sections = [
   { key: "today", title: "今日安排" },
   { key: "unscheduled", title: "未排期" },
   { key: "next", title: "接下来" },
+  { key: "postponed", title: "已推迟" },
 ] as const;
 type Group = (typeof sections)[number]["key"];
 
-function groupFor({ startDate: start, dueDate: end }: Task, today: string): Group {
+function groupFor({ status, startDate: start, dueDate: end }: Task, today: string): Group {
+  if (status === "postponed") return "postponed";
   if (end && end < today) return "overdue";
   if (start === today || end === today || (start && end && start < today && today < end)) return "today";
   return start || end ? "next" : "unscheduled";
@@ -43,12 +46,18 @@ function scheduleLabel({ startDate: start, dueDate: end }: Task, today: string) 
   return null;
 }
 
-export function TodayAgenda({ tasks, onEdit, onComplete, onSchedule }: TodayAgendaProps) {
+export function TodayAgenda({ tasks, onEdit, onComplete, onRestore, onSchedule }: TodayAgendaProps) {
   const id = useId();
   const today = useLocalDay();
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
   const groups = useMemo(() => {
-    const lists: Record<Group, Task[]> = { overdue: [], today: [], unscheduled: [], next: [] };
+    const lists: Record<Group, Task[]> = {
+      overdue: [],
+      today: [],
+      unscheduled: [],
+      next: [],
+      postponed: [],
+    };
     for (const task of tasks) {
       if (task.status !== "done") lists[groupFor(task, today)].push(task);
     }
@@ -59,15 +68,16 @@ export function TodayAgenda({ tasks, onEdit, onComplete, onSchedule }: TodayAgen
     }
     return lists;
   }, [tasks, today]);
-  const first = sections.find(s => groups[s.key].length)?.key;
+  const first = sections.find(s => s.key !== "postponed" && groups[s.key].length)?.key;
+  const hasAny = sections.some(s => groups[s.key].length > 0);
 
   return (
     <section className="today-agenda" aria-label="任务日程">
-      {!first ? (
+      {!hasAny ? (
         <div className="ta-empty"><CheckCheck aria-hidden="true" size={26} /><p>当前没有未完成任务</p></div>
       ) : sections.map(({ key, title }) => {
         const list = groups[key];
-        const open = expanded[key] ?? (key === "today" || key === "overdue" || key === first);
+        const open = expanded[key] ?? (key !== "postponed" && (key === "today" || key === "overdue" || key === first));
         if (!list.length && key !== "today") return null;
         return (
           <div className={`ta-group ta-${key}`} key={key}>
@@ -92,6 +102,14 @@ export function TodayAgenda({ tasks, onEdit, onComplete, onSchedule }: TodayAgen
                     aria-label={`${task.title}：将截止日期设为${key === "overdue" ? "明天" : "今天"}`}
                     onClick={() => onSchedule(task, key === "overdue" ? toISO(addDays(fromISO(today), 1)) : today)}>
                     {key === "overdue" ? "截止延至明天" : "今天截止"}
+                  </button>
+                )}
+                {onRestore && key === "postponed" && (
+                  <button className="ta-restore" type="button"
+                    title="结束推迟，移回待办"
+                    aria-label={`${task.title}：恢复为待办`}
+                    onClick={() => onRestore(task)}>
+                    恢复待办
                   </button>
                 )}
               </li>

@@ -7,6 +7,7 @@
   padding: 4px 12px; color: var(--text); font-size: 18px; font-weight: 650;
 }
 .ta-overdue .ta-toggle { color: var(--rose); }
+.ta-postponed .ta-toggle { color: var(--text-2); }
 .ta-count { color: var(--text-3); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .ta-chevron { margin-inline-start: auto; color: var(--text-3); transform: rotate(-90deg); }
 .ta-toggle[aria-expanded="true"] .ta-chevron { transform: none; }
@@ -22,7 +23,7 @@
 .ta-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--text-2); }
 .ta-priority { font-weight: 600; }
 .ta-priority[data-priority="P0"] { color: var(--rose); }
-.ta-group .ta-schedule { flex: none; min-height: 44px; padding: 4px 8px; color: var(--accent); font-size: 12px; }
+.ta-group :is(.ta-schedule, .ta-restore) { flex: none; min-height: 44px; padding: 4px 8px; color: var(--accent); font-size: 12px; }
 .ta-none, .ta-empty { margin: 0; padding: 14px 18px; font-size: 14px; color: var(--text-2); }
 .ta-empty { padding: 30px 16px; text-align: center; }
 .ta-empty svg { color: var(--emerald); }
@@ -33,10 +34,10 @@
   .ta-edit:hover { background: var(--surface-2); }
   .ta-group .ta-complete:hover { color: var(--accent); }
   .ta-complete:hover svg { opacity: 1; }
-  .ta-schedule:hover { text-decoration: underline; }
+  .ta-schedule:hover, .ta-restore:hover { text-decoration: underline; }
 }
 @media (max-width: 520px) {
   .ta-group + .ta-group { margin-top: 10px; }
   .ta-group ul { padding-inline: 3px; }
-  .ta-group .ta-schedule { padding-inline: 5px; }
+  .ta-group :is(.ta-schedule, .ta-restore) { padding-inline: 5px; }
 }

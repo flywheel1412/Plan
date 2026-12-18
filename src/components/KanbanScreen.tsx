@@ -374,6 +374,9 @@ export function KanbanScreen({ store, remote }: KanbanScreenProps) {
           }} onComplete={task => {
             store.moveTask(task.id, "done");
             showToast(`已完成：${task.title}`, task);
+          }} onRestore={task => {
+            store.moveTask(task.id, "todo");
+            showToast(`已恢复为待办：${task.title}`, task);
           }} />
         ) : visibleTasks.length === 0 && store.tasks.length > 0 ? (
           <div className="empty-state filter-empty">
