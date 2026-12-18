@@ -14,6 +14,7 @@ import type { Task } from "../types";
 import { PRIORITY_ORDER } from "../types";
 import { isOverdue, toISO, WEEKDAYS } from "../utils/date";
 import { avatarColor, cx, initialOf } from "../utils/ui";
+import { FeishuText } from "./FeishuText";
 
 const DAY_W = 30;
 const LEFT_W = 264;
@@ -215,7 +216,7 @@ export function TimelineView({ tasks, onEdit }: TimelineViewProps) {
                         style={{ background: STATUS_COLOR[task.status] }}
                       />
                       <span className="tl-task-title" title={task.title}>
-                        {task.title}
+                        <FeishuText text={task.title} link={false} />
                       </span>
                       {task.assignee ? (
                         <span className="tl-assignee">
@@ -248,7 +249,7 @@ export function TimelineView({ tasks, onEdit }: TimelineViewProps) {
                         {narrow ? (
                           <span className="tl-bar-dot" aria-hidden="true" />
                         ) : (
-                          <span className="tl-bar-text">{task.title}</span>
+                          <span className="tl-bar-text"><FeishuText text={task.title} link={false} /></span>
                         )}
                         {overdue && !narrow && <span className="tl-bar-alert">逾期</span>}
                       </button>
