@@ -4,9 +4,9 @@ import type { Priority, Status, Task } from "../types";
 import { COLUMNS, PRIORITY_META, PRIORITY_ORDER } from "../types";
 import { cx } from "../utils/ui";
 import {
-  findBareFeishuLinks,
+  findFeishuLinks,
   linkifyFeishuMarkdown,
-  type FeishuBareLink,
+  type FeishuLinkMatch,
 } from "../utils/feishu";
 import { rememberFeishuTitle, resolveFeishuTitle } from "../utils/feishuResolver";
 import { FeishuLinkPrompt } from "./FeishuLinkPrompt";
@@ -45,7 +45,7 @@ export function TaskModal({
   const [estimate, setEstimate] = useState("");
   const [error, setError] = useState("");
   const [linkifying, setLinkifying] = useState(false);
-  const [unresolvedLinks, setUnresolvedLinks] = useState<FeishuBareLink[]>([]);
+  const [unresolvedLinks, setUnresolvedLinks] = useState<FeishuLinkMatch[]>([]);
   const skipAutoLinkify = useRef<string | null>(null);
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export function TaskModal({
       return;
     }
     const markdown = description;
-    if (findBareFeishuLinks(markdown).length === 0) {
+    if (findFeishuLinks(markdown).length === 0) {
       setLinkifying(false);
       setUnresolvedLinks([]);
       return;
@@ -111,7 +111,7 @@ export function TaskModal({
     };
   }, [open, description]);
 
-  const applyManualTitle = async (link: FeishuBareLink, rawTitle: string) => {
+  const applyManualTitle = async (link: FeishuLinkMatch, rawTitle: string) => {
     if (!rememberFeishuTitle(link.doc, rawTitle)) return;
     const result = await linkifyFeishuMarkdown(description, resolveFeishuTitle);
     setLinkifying(false);

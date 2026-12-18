@@ -1,17 +1,17 @@
 import { useRef, useState, type KeyboardEvent } from "react";
-import type { FeishuBareLink } from "../utils/feishu";
+import type { FeishuLinkMatch } from "../utils/feishu";
 
 interface FeishuLinkPromptProps {
-  links: FeishuBareLink[];
-  onApply: (link: FeishuBareLink, title: string) => void;
+  links: FeishuLinkMatch[];
+  onApply: (link: FeishuLinkMatch, title: string) => void;
 }
 
 function FeishuLinkPromptItem({
   link,
   onApply,
 }: {
-  link: FeishuBareLink;
-  onApply: (link: FeishuBareLink, title: string) => void;
+  link: FeishuLinkMatch;
+  onApply: (link: FeishuLinkMatch, title: string) => void;
 }) {
   const [title, setTitle] = useState("");
   const composing = useRef(false);

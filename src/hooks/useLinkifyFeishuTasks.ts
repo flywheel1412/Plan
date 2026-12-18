@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Task } from "../types";
-import { findBareFeishuLinks, linkifyFeishuMarkdown } from "../utils/feishu";
+import { findFeishuLinks, linkifyFeishuMarkdown } from "../utils/feishu";
 import { resolveFeishuTitle } from "../utils/feishuResolver";
 
 /**
@@ -19,7 +19,7 @@ export function useLinkifyFeishuTasks(
   useEffect(() => {
     const pending = tasks.filter((task) => {
       const attempt = `${task.id}\u0000${task.description}`;
-      return !attemptedRef.current.has(attempt) && findBareFeishuLinks(task.description).length > 0;
+      return !attemptedRef.current.has(attempt) && findFeishuLinks(task.description).length > 0;
     });
     if (pending.length === 0) return;
     for (const task of pending) {

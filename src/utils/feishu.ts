@@ -19,12 +19,14 @@ export interface FeishuDocRef {
   kind: FeishuDocKind;
 }
 
-export interface FeishuBareLink {
+export interface FeishuLinkMatch {
   start: number;
   end: number;
   /** Original URL, including its query string. */
   raw: string;
   doc: FeishuDocRef;
+  /** How the URL is written in the source Markdown. */
+  syntax: "bare" | "markdown" | "autolink";
 }
 
 const DOC_KINDS: FeishuDocKind[] = [
@@ -72,7 +74,7 @@ export function parseFeishuDocUrl(raw: string): FeishuDocRef | null {
   };
 }
 
-function markdownProtectedRanges(markdown: string): Uint8Array {
+function codeProtectedRanges(markdown: string): Uint8Array {
   const blocked = new Uint8Array(markdown.length);
   const block = (start: number, end: number) => {
     if (end > start) blocked.fill(1, start, end);
@@ -97,36 +99,68 @@ function markdownProtectedRanges(markdown: string): Uint8Array {
     }
   }
 
-  for (const match of markdown.matchAll(
-    /!?\[(?:\\.|[^\]\\])*\]\((?:\\.|[^()\\]|\([^()]*\))*\)/g,
-  )) {
-    const start = match.index ?? 0;
-    block(start, start + match[0].length);
-  }
-
-  for (const match of markdown.matchAll(/<https?:\/\/[^<>\s]+>/g)) {
-    const start = match.index ?? 0;
-    block(start, start + match[0].length);
-  }
-
   return blocked;
 }
 
-/**
- * Find bare Feishu document URLs in Markdown, ignoring code and links that
- * already have Markdown text or syntax. Trailing punctuation stays outside
- * the matched URL.
- */
-export function findBareFeishuLinks(markdown: string): FeishuBareLink[] {
-  const blocked = markdownProtectedRanges(markdown);
-  const links: FeishuBareLink[] = [];
-  // Restrict to ASCII URL characters so adjacent Chinese punctuation/text is
-  // never swallowed into a query string.
-  const urlPattern = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/gi;
+const INLINE_MARKDOWN_LINK =
+  /(!?)\[([^\]\n]*)\]\(\s*<?(https?:\/\/[^\s)<>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g;
+const FEISHU_AUTOLINK = /<(https?:\/\/[^\s<>]+)>/g;
+const ASCII_URL = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/gi;
 
-  for (const match of markdown.matchAll(urlPattern)) {
+/**
+ * Find Feishu links in Markdown outside code spans, including:
+ * - bare URLs;
+ * - `<https://...>` autolinks (how the editor serializes a pasted URL);
+ * - `[https://...](https://...)` links whose visible text is still the URL.
+ * Links with custom visible text are left alone. Trailing punctuation stays
+ * outside the matched URL.
+ */
+export function findFeishuLinks(markdown: string): FeishuLinkMatch[] {
+  const codeMask = codeProtectedRanges(markdown);
+  const occupied = new Uint8Array(markdown.length);
+  const block = (start: number, end: number) => {
+    if (end > start) occupied.fill(1, start, end);
+  };
+  const isFree = (mask: Uint8Array, start: number, end: number) => {
+    for (let index = start; index < end; index += 1) {
+      if (mask[index]) return false;
+    }
+    return true;
+  };
+  const links: FeishuLinkMatch[] = [];
+
+  for (const match of markdown.matchAll(INLINE_MARKDOWN_LINK)) {
     const start = match.index ?? 0;
-    if (blocked[start]) continue;
+    const end = start + match[0].length;
+    if (codeMask[start]) continue;
+    block(start, end);
+    const [, imageMarker, label, destination] = match;
+    if (imageMarker) continue;
+    const destDoc = parseFeishuDocUrl(destination);
+    if (!destDoc) continue;
+    const cleanLabel = label.trim();
+    if (!/^https?:\/\//i.test(cleanLabel)) continue;
+    // The editor may keep text typed after a pasted URL inside the same link
+    // label, e.g. [https://... 说明](https://...). Treat that as a URL label
+    // too and replace the whole label with the resolved document title.
+    const labelUrl = cleanLabel.split(/\s+/)[0].replace(TRAILING_PUNCTUATION, "");
+    const labelDoc = parseFeishuDocUrl(labelUrl);
+    if (!labelDoc || labelDoc.canonicalUrl !== destDoc.canonicalUrl) continue;
+    links.push({ start, end, raw: destination, doc: destDoc, syntax: "markdown" });
+  }
+
+  for (const match of markdown.matchAll(FEISHU_AUTOLINK)) {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    if (codeMask[start]) continue;
+    block(start, end);
+    const doc = parseFeishuDocUrl(match[1]);
+    if (doc) links.push({ start, end, raw: match[1], doc, syntax: "autolink" });
+  }
+
+  for (const match of markdown.matchAll(ASCII_URL)) {
+    const start = match.index ?? 0;
+    if (codeMask[start] || occupied[start]) continue;
     let candidate = match[0];
     let doc = parseFeishuDocUrl(candidate);
     while (candidate.length > 0) {
@@ -142,9 +176,11 @@ export function findBareFeishuLinks(markdown: string): FeishuBareLink[] {
     }
     if (!doc) continue;
     const end = start + candidate.length;
-    if (blocked.subarray(start, end).includes(1)) continue;
-    links.push({ start, end, raw: candidate, doc });
+    if (!isFree(codeMask, start, end) || !isFree(occupied, start, end)) continue;
+    links.push({ start, end, raw: candidate, doc, syntax: "bare" });
   }
+
+  links.sort((a, b) => a.start - b.start);
   return links;
 }
 
@@ -166,8 +202,8 @@ export type FeishuTitleResolver = (doc: FeishuDocRef) => string | null | Promise
 export async function linkifyFeishuMarkdown(
   markdown: string,
   resolveTitle: FeishuTitleResolver,
-): Promise<{ markdown: string; converted: number; unresolved: FeishuBareLink[] }> {
-  const links = findBareFeishuLinks(markdown);
+): Promise<{ markdown: string; converted: number; unresolved: FeishuLinkMatch[] }> {
+  const links = findFeishuLinks(markdown);
   if (links.length === 0) return { markdown, converted: 0, unresolved: [] };
 
   const unique = new Map<string, FeishuDocRef>();
@@ -186,7 +222,7 @@ export async function linkifyFeishuMarkdown(
   let result = "";
   let cursor = 0;
   let converted = 0;
-  const unresolved: FeishuBareLink[] = [];
+  const unresolved: FeishuLinkMatch[] = [];
   for (const link of links) {
     const title = titles.get(link.doc.canonicalUrl);
     if (!title) {
