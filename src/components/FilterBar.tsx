@@ -17,7 +17,7 @@ const QUICK_ITEMS: Array<{ key: Filters["quick"]; label: string }> = [
   { key: "all", label: "全部" },
   { key: "overdue", label: "已逾期" },
   { key: "week", label: "本周到期" },
-  { key: "high", label: "高优先级" },
+  { key: "high", label: "重要事项" },
 ];
 
 export function FilterBar({ filters, onChange, assignees, tags, resultCount, totalCount }: FilterBarProps) {

@@ -1,7 +1,7 @@
 import { CalendarDays, Clock, Flag, GripVertical } from "lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Task } from "../types";
+import { PRIORITY_META, type Task } from "../types";
 import { fmt, isOverdue, relativeDue } from "../utils/date";
 import { avatarColor, cx, initialOf } from "../utils/ui";
 import { MarkdownView } from "./Markdown";
@@ -29,7 +29,7 @@ export function TaskCardView({ task, onEdit, overlay = false }: TaskCardProps) {
     >
       <div className="task-top">
         <span className={cx("priority-pill", `priority-${task.priority}`)}>
-          <Flag size={10} aria-hidden="true" /> {task.priority}
+          <Flag size={10} aria-hidden="true" /> {PRIORITY_META[task.priority].label}
         </span>
         {task.iid != null && <span className="task-iid">#{task.iid}</span>}
         {due.tone !== "none" && (

@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { useLocalDay } from "../hooks/useLocalDay";
 import { Check, CheckCheck, ChevronDown } from "lucide-react";
-import { PRIORITY_ORDER, type Task } from "../types";
+import { PRIORITY_META, PRIORITY_ORDER, type Task } from "../types";
 import { addDays } from "date-fns";
 import { fmt, fromISO, toISO } from "../utils/date";
 import "./today-agenda.css";
@@ -92,7 +92,7 @@ export function TodayAgenda({ tasks, onEdit, onComplete, onRestore, onSchedule }
                   aria-label={`标记完成：${task.title}`} title="标记完成"><span aria-hidden="true"><Check size={14} /></span></button>
                 <button className="ta-edit" type="button" onClick={() => onEdit(task)} aria-label={`编辑：${task.title}`} aria-describedby={`${id}-${encodeURIComponent(task.id)}`}>
                   <strong>{task.title}</strong>
-                  <span className="ta-meta" id={`${id}-${encodeURIComponent(task.id)}`}><span className="ta-priority" data-priority={task.priority}>{task.priority}</span>
+                  <span className="ta-meta" id={`${id}-${encodeURIComponent(task.id)}`}><span className="ta-priority" data-priority={task.priority}>{PRIORITY_META[task.priority].label}</span>
                     {(task.startDate || task.dueDate) && <span>{scheduleLabel(task, today)}</span>}
                     {task.estimate != null && <span>预计 {task.estimate}h</span>}</span>
                 </button>

@@ -38,10 +38,10 @@ export const PRIORITY_META: Record<
   Priority,
   { label: string; color: string; bg: string; border: string }
 > = {
-  P0: { label: "P0 紧急", color: "#e11d48", bg: "#fff1f2", border: "#fecdd3" },
-  P1: { label: "P1 高", color: "#d97706", bg: "#fffbeb", border: "#fde68a" },
-  P2: { label: "P2 中", color: "#0284c7", bg: "#f0f9ff", border: "#bae6fd" },
-  P3: { label: "P3 低", color: "#64748b", bg: "#f8fafc", border: "#e2e8f0" },
+  P0: { label: "重要且紧急", color: "#e11d48", bg: "#fff1f2", border: "#fecdd3" },
+  P1: { label: "重要不紧急", color: "#d97706", bg: "#fffbeb", border: "#fde68a" },
+  P2: { label: "一般且紧急", color: "#0284c7", bg: "#f0f9ff", border: "#bae6fd" },
+  P3: { label: "一般且不紧急", color: "#64748b", bg: "#f8fafc", border: "#e2e8f0" },
 };
 
 export const PRIORITY_ORDER: Priority[] = ["P0", "P1", "P2", "P3"];
